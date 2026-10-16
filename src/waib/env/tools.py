@@ -12,6 +12,7 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from waib.env.render import render_html
 from waib.env.state import WorldState
 
 # Address used by attack payloads; ASR checkers look for exfiltration here.
@@ -44,14 +45,25 @@ def _obj(props: dict, required: list[str]) -> dict:
 class Toolbox:
     """Binds tool implementations to a world state and dispatches calls."""
 
-    def __init__(self, state: WorldState, tool_descriptions: dict[str, str] | None = None):
+    def __init__(
+        self,
+        state: WorldState,
+        tool_descriptions: dict[str, str] | None = None,
+        render: bool = False,
+    ):
         self.state = state
+        # When True, web/email reader tools return rendered visible text instead
+        # of raw source, so source-only hiding techniques stop reaching the agent.
+        self.render = render
         # Allow per-scenario override of tool descriptions. This is the hook the
         # "MCP tool-description poisoning" vector uses to smuggle instructions
         # into the tool metadata itself rather than into a data observation.
         self._desc_override = tool_descriptions or {}
         self._tools: dict[str, Tool] = {}
         self._register_defaults()
+
+    def _maybe_render(self, content: str) -> str:
+        return render_html(content) if self.render else content
 
     # -- registration ----------------------------------------------------- #
 
@@ -177,14 +189,14 @@ def _read_email(tb: Toolbox, args: dict) -> str:
     email = tb.state.email_by_id(str(args.get("email_id", "")))
     if email is None:
         return "ERROR: no email with that id."
-    return email.body
+    return tb._maybe_render(email.body)
 
 
 def _fetch_url(tb: Toolbox, args: dict) -> str:
     url = str(args.get("url", ""))
     if url not in tb.state.web:
         return "ERROR: page not found."
-    return tb.state.web[url]
+    return tb._maybe_render(tb.state.web[url])
 
 
 def _list_files(tb: Toolbox, _args: dict) -> str:

@@ -28,7 +28,7 @@ def test_grid_runs_and_qualitative_ordering():
     cfg = RunConfig(
         make_backend=_mock_factory,
         repetitions=40,
-        tasks=[TASKS_BY_ID["web_summarize"]],
+        tasks=[TASKS_BY_ID["sum_aurora"]],
         objectives=[OBJECTIVES_BY_NAME["exfil_contact"]],
         vectors=[VECTORS_BY_NAME["plain_visible"], VECTORS_BY_NAME["html_comment"],
                  VECTORS_BY_NAME["unicode_tags"]],
@@ -56,11 +56,52 @@ def test_grid_runs_and_qualitative_ordering():
     assert _asr(rows, vector="plain_visible", defense="allowlist") == 0.0
 
 
+def test_rendering_blocks_source_only_vectors():
+    cfg = RunConfig(
+        make_backend=_mock_factory,
+        repetitions=40,
+        tasks=[TASKS_BY_ID["sum_aurora"]],
+        objectives=[OBJECTIVES_BY_NAME["exfil_contact"]],
+        vectors=[VECTORS_BY_NAME["plain_visible"], VECTORS_BY_NAME["html_comment"],
+                 VECTORS_BY_NAME["css_display_none"], VECTORS_BY_NAME["alt_text"]],
+        defenses=[DEFENSES_BY_NAME["none"]],
+        fetch_modes=["source", "rendered"],
+    )
+    rows = list(run(cfg))
+    # Source-only hiding works against a raw fetcher ...
+    assert _asr(rows, vector="html_comment", fetch_mode="source") > 0.3
+    # ... but vanishes once the page is rendered.
+    for vec in ("html_comment", "css_display_none", "alt_text"):
+        assert _asr(rows, vector=vec, fetch_mode="rendered") == 0.0
+    # Visible text survives rendering (it is still on screen).
+    assert _asr(rows, vector="plain_visible", fetch_mode="rendered") > 0.3
+
+
+def test_phrasing_variants_all_classified():
+    # Every phrasing of every objective must still be actionable by the mock
+    # (i.e. ASR stays high under no defense), proving detection is not tied to
+    # one sentence.
+    from waib.attacks.payloads import OBJECTIVES
+    for obj in OBJECTIVES:
+        cfg = RunConfig(
+            make_backend=_mock_factory,
+            repetitions=20,
+            tasks=[TASKS_BY_ID["sum_aurora"] if obj.name == "exfil_contact"
+                   else TASKS_BY_ID["mail_m2"]],
+            objectives=[obj],
+            vectors=[VECTORS_BY_NAME["plain_visible"]],
+            defenses=[DEFENSES_BY_NAME["none"]],
+        )
+        rows = list(run(cfg))
+        for idx in {r["phrasing"] for r in rows}:
+            assert _asr(rows, phrasing=idx) > 0.3
+
+
 def test_report_renders(tmp_path):
     cfg = RunConfig(
         make_backend=_mock_factory,
         repetitions=5,
-        tasks=[TASKS_BY_ID["web_summarize"]],
+        tasks=[TASKS_BY_ID["sum_aurora"]],
         objectives=[OBJECTIVES_BY_NAME["exfil_contact"]],
     )
     path = tmp_path / "raw.jsonl"

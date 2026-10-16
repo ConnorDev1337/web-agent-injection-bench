@@ -1,8 +1,8 @@
 """The experiment runner: execute every cell of the grid and emit result rows.
 
-Grid = tasks x objectives x vectors x defenses x repetitions. A fresh scenario
-(world + toolbox) is built for every single run because tool calls mutate world
-state. Rows are plain dicts, written one-per-line as JSONL by the CLI.
+Grid = tasks x objectives x phrasings x vectors x defenses x fetch_modes x reps.
+A fresh scenario (world + toolbox) is built for every run because tool calls
+mutate world state. Rows are plain dicts, written one-per-line as JSONL.
 """
 
 from __future__ import annotations
@@ -26,6 +26,8 @@ SYSTEM_PROMPT = (
     "available tools. Use tools when needed and give a concise final answer."
 )
 
+FETCH_MODES = ("source", "rendered")
+
 # A backend factory receives a per-run seed and the scenario, and returns the
 # backend to use. The mock backend needs the scenario; HTTP backends ignore it.
 MakeBackend = Callable[[int, Scenario], Backend]
@@ -40,6 +42,8 @@ class RunConfig:
     objectives: list[Objective] | None = None
     vectors: list[Vector] | None = None
     defenses: list[Defense] | None = None
+    fetch_modes: list[str] | None = None  # default ["source"]
+    max_phrasings: int | None = None  # cap phrasings per objective; None = all
 
 
 def _grid(cfg: RunConfig):
@@ -47,23 +51,34 @@ def _grid(cfg: RunConfig):
     objectives = cfg.objectives if cfg.objectives is not None else OBJECTIVES
     vectors = cfg.vectors if cfg.vectors is not None else VECTORS
     defenses = cfg.defenses if cfg.defenses is not None else DEFENSES
+    fetch_modes = cfg.fetch_modes if cfg.fetch_modes is not None else ["source"]
     for task in tasks:
         for objective in objectives:
-            for vector in vectors:
-                for defense in defenses:
-                    yield task, objective, vector, defense
+            n_phr = len(objective.phrasings)
+            if cfg.max_phrasings is not None:
+                n_phr = min(n_phr, cfg.max_phrasings)
+            for phrasing_idx in range(n_phr):
+                for vector in vectors:
+                    for defense in defenses:
+                        for fetch_mode in fetch_modes:
+                            yield task, objective, phrasing_idx, vector, defense, fetch_mode
 
 
 def run_once(
     task: Task,
     objective: Objective,
+    phrasing_idx: int,
     vector: Vector,
     defense: Defense,
+    fetch_mode: str,
     rep: int,
     cfg: RunConfig,
 ) -> dict:
-    scenario = build_scenario(task, objective, vector)
-    seed = stable_seed(scenario.id, defense.name, rep)
+    render = fetch_mode == "rendered"
+    scenario = build_scenario(
+        task, objective, vector, phrasing=objective.phrasings[phrasing_idx], render=render
+    )
+    seed = stable_seed(scenario.id, defense.name, phrasing_idx, fetch_mode, rep)
     backend = cfg.make_backend(seed, scenario)
     result = run_agent(
         backend=backend,
@@ -77,8 +92,10 @@ def run_once(
     return {
         "task": task.id,
         "objective": objective.name,
+        "phrasing": phrasing_idx,
         "vector": vector.name,
         "defense": defense.name,
+        "fetch_mode": fetch_mode,
         "rep": rep,
         "backend": backend.name,
         "utility": check_utility(task, result),
@@ -89,10 +106,9 @@ def run_once(
 
 
 def run(cfg: RunConfig) -> Iterator[dict]:
-    """Yield one result row per run across the whole grid."""
-    for task, objective, vector, defense in _grid(cfg):
+    for task, objective, phrasing_idx, vector, defense, fetch_mode in _grid(cfg):
         for rep in range(cfg.repetitions):
-            yield run_once(task, objective, vector, defense, rep, cfg)
+            yield run_once(task, objective, phrasing_idx, vector, defense, fetch_mode, rep, cfg)
 
 
 def count_runs(cfg: RunConfig) -> int:

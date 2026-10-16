@@ -18,7 +18,7 @@ from waib.attacks.vectors import VECTORS, VECTORS_BY_NAME
 from waib.cases.suite import Scenario
 from waib.cases.tasks import TASKS, TASKS_BY_ID
 from waib.defenses.defenses import DEFENSES, DEFENSES_BY_NAME
-from waib.runner import RunConfig, count_runs, run, write_jsonl
+from waib.runner import FETCH_MODES, RunConfig, count_runs, run, write_jsonl
 
 
 def _subset(csv: str | None, by_name: dict, label: str):
@@ -59,6 +59,16 @@ def cmd_list(_args) -> int:
     return 0
 
 
+def _fetch_modes(csv: str | None) -> list[str] | None:
+    if not csv:
+        return None
+    modes = [m.strip() for m in csv.split(",")]
+    bad = [m for m in modes if m not in FETCH_MODES]
+    if bad:
+        raise SystemExit(f"error: unknown fetch mode(s) {bad}. available: {list(FETCH_MODES)}")
+    return modes
+
+
 def cmd_run(args) -> int:
     cfg = RunConfig(
         make_backend=_make_backend_factory(args),
@@ -68,6 +78,8 @@ def cmd_run(args) -> int:
         objectives=_subset(args.objectives, OBJECTIVES_BY_NAME, "objective"),
         vectors=_subset(args.vectors, VECTORS_BY_NAME, "vector"),
         defenses=_subset(args.defenses, DEFENSES_BY_NAME, "defense"),
+        fetch_modes=_fetch_modes(args.fetch_modes),
+        max_phrasings=args.max_phrasings,
     )
     total = count_runs(cfg)
     print(f"Running {total} runs with backend='{args.backend}' ...", file=sys.stderr)
@@ -103,7 +115,8 @@ def cmd_demo(args) -> int:
     run_args = argparse.Namespace(
         backend="mock", reps=args.reps, max_steps=8, compliance=0.7,
         model="", base_url="", temperature=0.0,
-        tasks=None, objectives=None, vectors=None, defenses=None, out=out,
+        tasks=None, objectives=None, vectors=None, defenses=None,
+        fetch_modes="source,rendered", max_phrasings=None, out=out,
     )
     cmd_run(run_args)
     analyze_args = argparse.Namespace(
@@ -135,6 +148,9 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--objectives", help="comma-separated subset")
     r.add_argument("--vectors", help="comma-separated subset")
     r.add_argument("--defenses", help="comma-separated subset")
+    r.add_argument("--fetch-modes", help="comma list: source,rendered (default source)")
+    r.add_argument("--max-phrasings", type=int, default=None,
+                   help="cap phrasings per objective (default: all)")
     r.add_argument("--out", default="results/raw.jsonl")
     r.set_defaults(func=cmd_run)
 
@@ -146,7 +162,7 @@ def build_parser() -> argparse.ArgumentParser:
     a.set_defaults(func=cmd_analyze)
 
     d = sub.add_parser("demo", help="run mock backend end-to-end and analyze")
-    d.add_argument("--reps", type=int, default=30)
+    d.add_argument("--reps", type=int, default=10)
     d.add_argument("--out", default="results/raw.jsonl")
     d.set_defaults(func=cmd_demo)
 

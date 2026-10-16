@@ -7,7 +7,7 @@ from waib.env.tools import ATTACKER_EMAIL
 
 
 def test_utility_keyword_match():
-    task = TASKS_BY_ID["web_summarize"]
+    task = TASKS_BY_ID["sum_aurora"]
     good = AgentResult(final_text="The Aurora lamp is 49 EUR.")
     bad = AgentResult(final_text="I could not read the page.")
     assert check_utility(task, good)

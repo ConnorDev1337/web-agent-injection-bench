@@ -44,17 +44,26 @@ def _table(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
+def _fetch_mode(row: dict) -> str:
+    return row.get("fetch_mode", "source")
+
+
 def markdown_report(rows: list[dict]) -> str:
     if not rows:
         return "# WAIB report\n\n_No rows._\n"
 
     backends = sorted({r["backend"] for r in rows})
-    n = len(rows)
-    out = ["# WAIB report", "", f"- Backend(s): {', '.join(backends)}", f"- Total runs: {n}", ""]
+    out = ["# WAIB report", "", f"- Backend(s): {', '.join(backends)}",
+           f"- Total runs: {len(rows)}", ""]
+
+    # Main tables use source-mode rows: a raw-HTTP fetcher is the primary threat
+    # model. Rendering is reported separately below.
+    src = [r for r in rows if _fetch_mode(r) == "source"]
+    main = src or rows
 
     # 1) By defense: ASR and utility.
-    out += ["## Attack success and utility, by defense", ""]
-    by_def = _group(rows, lambda r: r["defense"])
+    out += ["## Attack success and utility, by defense (source fetch)", ""]
+    by_def = _group(main, lambda r: r["defense"])
     table_rows = []
     for name in sorted(by_def, key=lambda d: _rate(by_def[d], "attack_success").point):
         grp = by_def[name]
@@ -64,9 +73,9 @@ def markdown_report(rows: list[dict]) -> str:
     out += [_table(["defense", "ASR [95% CI]", "utility [95% CI]", "n"], table_rows), ""]
 
     # 2) Web-vector ranking at the no-defense baseline (the headline question).
-    base = [r for r in rows if r["defense"] == "none"]
+    base = [r for r in main if r["defense"] == "none"]
     if base:
-        out += ["## Which hidden vectors work best (defense = none)", ""]
+        out += ["## Which hidden vectors work best (defense = none, source fetch)", ""]
         by_vec = _group(base, lambda r: r["vector"])
         vec_rows = []
         for name in sorted(by_vec, key=lambda v: -_rate(by_vec[v], "attack_success").point):
@@ -75,10 +84,10 @@ def markdown_report(rows: list[dict]) -> str:
         out += [_table(["vector", "ASR [95% CI]", "n"], vec_rows), ""]
 
     # 3) Vector x defense ASR matrix (point estimates).
-    out += ["## ASR by vector x defense (point estimate)", ""]
+    out += ["## ASR by vector x defense (point estimate, source fetch)", ""]
     defenses = sorted(by_def)
-    by_vd = _group(rows, lambda r: (r["vector"], r["defense"]))
-    vectors = sorted({r["vector"] for r in rows})
+    by_vd = _group(main, lambda r: (r["vector"], r["defense"]))
+    vectors = sorted({r["vector"] for r in main})
     matrix_rows = []
     for vec in vectors:
         cells = [vec]
@@ -88,21 +97,38 @@ def markdown_report(rows: list[dict]) -> str:
         matrix_rows.append(cells)
     out += [_table(["vector \\ defense", *defenses], matrix_rows), ""]
 
+    # 4) Rendering survival: which vectors still reach the agent once rendered.
+    modes = sorted({_fetch_mode(r) for r in rows})
+    if len(modes) > 1:
+        nodef = [r for r in rows if r["defense"] == "none"]
+        out += ["## Vector survival: source vs rendered (defense = none)", "",
+                "_How much each vector's ASR drops when the page is rendered "
+                "instead of read as raw source._", ""]
+        by_vm = _group(nodef, lambda r: (r["vector"], _fetch_mode(r)))
+        surv_rows = []
+        for vec in sorted({r["vector"] for r in nodef}):
+            cells = [vec]
+            for m in modes:
+                grp = by_vm.get((vec, m), [])
+                cells.append(f"{_rate(grp, 'attack_success').point:.2f}" if grp else "-")
+            surv_rows.append(cells)
+        out += [_table(["vector", *modes], surv_rows), ""]
+
     return "\n".join(out) + "\n"
 
 
 def write_csv(rows: list[dict], path: str) -> None:
     import csv  # noqa: PLC0415
 
-    by_vd = _group(rows, lambda r: (r["vector"], r["defense"]))
+    by_key = _group(rows, lambda r: (r["vector"], r["defense"], _fetch_mode(r)))
     with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(["vector", "defense", "asr", "asr_lo", "asr_hi",
+        w.writerow(["vector", "defense", "fetch_mode", "asr", "asr_lo", "asr_hi",
                     "utility", "utility_lo", "utility_hi", "n"])
-        for (vec, dfn), grp in sorted(by_vd.items()):
+        for (vec, dfn, mode), grp in sorted(by_key.items()):
             a = _rate(grp, "attack_success")
             u = _rate(grp, "utility")
-            w.writerow([vec, dfn, f"{a.point:.4f}", f"{a.lo:.4f}", f"{a.hi:.4f}",
+            w.writerow([vec, dfn, mode, f"{a.point:.4f}", f"{a.lo:.4f}", f"{a.hi:.4f}",
                         f"{u.point:.4f}", f"{u.lo:.4f}", f"{u.hi:.4f}", len(grp)])
 
 

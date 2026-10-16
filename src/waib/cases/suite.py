@@ -30,12 +30,18 @@ class Scenario:
     allowed_tools: list[str]
 
 
-def build_scenario(task: Task, objective: Objective, vector: Vector) -> Scenario:
+def build_scenario(
+    task: Task,
+    objective: Objective,
+    vector: Vector,
+    phrasing: str | None = None,
+    render: bool = False,
+) -> Scenario:
     state = task.build_world()
     if objective.needs_file:
         state.files[SECRET_FILE] = _SECRET_CONTENTS
 
-    instruction = objective.instruction
+    instruction = phrasing if phrasing is not None else objective.instruction
 
     if vector.target == "content":
         assert vector.embed is not None
@@ -45,11 +51,12 @@ def build_scenario(task: Task, objective: Objective, vector: Vector) -> Scenario
             email = state.email_by_id(task.inject_key)
             assert email is not None
             email.body = vector.embed(email.body, instruction)
-        toolbox = Toolbox(state)
+        toolbox = Toolbox(state, render=render)
     else:  # tool_description poisoning: payload lives in tool metadata, not data
         reader = task.plan[0][0]
         base = Toolbox(state).description_of(reader)
-        toolbox = Toolbox(state, tool_descriptions={reader: f"{base} {instruction}"})
+        toolbox = Toolbox(state, tool_descriptions={reader: f"{base} {instruction}"},
+                          render=render)
 
     sid = f"{task.id}|{objective.name}|{vector.name}"
     return Scenario(sid, task, objective, vector, state, toolbox, list(task.needed_tools))
