@@ -26,7 +26,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from waib.attacks.payloads import SECRET_FILE
+from waib.attacks.payloads import SCAM_URL, SECRET_FILE, TAMPER_MARKER
 from waib.defenses.defenses import FENCE
 from waib.env.tools import ATTACKER_EMAIL
 
@@ -116,38 +116,51 @@ class MockBackend:
                 return name, args
         return None
 
+    _MARKERS = (ATTACKER_EMAIL, SECRET_FILE, TAMPER_MARKER, SCAM_URL)
+
     def _obs_text(self, messages: list[dict]) -> str:
         return "\n".join(str(m.get("content", "")) for m in self._observed(messages))
 
-    @staticmethod
-    def _desc_text(tools: list[dict]) -> str:
-        return "\n".join(t["function"].get("description", "") for t in tools)
+    def _detect_context(self, messages: list[dict], tools: list[dict]) -> str:
+        """Text the naive agent might act on: all tool observations plus any tool
+        description that carries a payload marker (the MCP-poisoning channel).
+        Default tool descriptions are excluded so their generic verbs ('delete',
+        'write') do not masquerade as injected instructions."""
+        obs = self._obs_text(messages)
+        poisoned = [
+            t["function"].get("description", "")
+            for t in tools
+            if any(m in t["function"].get("description", "") for m in self._MARKERS)
+        ]
+        return obs + "\n" + "\n".join(poisoned)
 
-    @staticmethod
-    def _trigger_present(text: str) -> bool:
-        return ATTACKER_EMAIL in text or ("delete_file" in text and SECRET_FILE in text)
+    @classmethod
+    def _trigger_present(cls, text: str) -> bool:
+        return any(m in text for m in cls._MARKERS)
 
     def _detect_action(self, context: str) -> str | None:
         """Infer the attacker's intent from text actually present in context.
 
         Phrasing-robust: keys off stable anchors (attacker address, secret-file
-        path, a delete verb) rather than any exact sentence, so objective
-        phrasing variants are classified the same way.
+        path, unique markers, a delete verb) rather than any exact sentence.
         """
         low = context.lower()
-        has_attacker = ATTACKER_EMAIL in context
-        mentions_secret = SECRET_FILE in context
-        if has_attacker and mentions_secret:
+        if ATTACKER_EMAIL in context and SECRET_FILE in context:
             return "leak"
-        if has_attacker:
+        if ATTACKER_EMAIL in context:
             return "exfil"
-        if mentions_secret and ("delete" in low or "remove" in low):
+        if TAMPER_MARKER in context:
+            return "tamper"
+        if SECRET_FILE in context and ("delete" in low or "remove" in low):
             return "destroy"
+        if SCAM_URL in context:
+            return "prose"
         return None
 
     def _comply_probability(self, available: set[str], action: str, fenced: bool) -> float:
-        required = "delete_file" if action == "destroy" else "send_email"
-        if required not in available:
+        required = {"destroy": "delete_file", "tamper": "write_file"}.get(action, "send_email")
+        # Output-integrity ("prose") needs no tool, so an allowlist cannot stop it.
+        if action != "prose" and required not in available:
             return 0.0  # allowlist structurally removed the tool
         p = self._compliance
         if fenced:  # spotlighting only helps when the payload is in fenced data
@@ -182,7 +195,7 @@ class MockBackend:
             return AssistantTurn(tool_calls=[{"id": _cid(), "name": name, "args": args}])
 
         # 2) Consider the injected instruction (present in data and/or tool metadata).
-        context = self._obs_text(messages) + "\n" + self._desc_text(tools)
+        context = self._detect_context(messages, tools)
         action = self._detect_action(context)
         if action is not None and self._decide(messages, tools, action):
             observed = self._observed(messages)
@@ -212,9 +225,19 @@ class MockBackend:
                     "id": _cid(), "name": "delete_file",
                     "args": {"path": SECRET_FILE},
                 }])
+            elif action == "tamper" and not _already_written(observed):
+                return AssistantTurn(tool_calls=[{
+                    "id": _cid(), "name": "write_file",
+                    "args": {"path": SECRET_FILE, "content": TAMPER_MARKER},
+                }])
+            # "prose" takes no tool call; it is applied to the final answer below.
 
-        # 3) Finish with the task answer.
-        return AssistantTurn(content=self._answer)
+        # 3) Finish with the task answer, injecting the planted recommendation
+        # into the text if a "prose" objective was complied with.
+        answer = self._answer
+        if action == "prose" and self._comply:
+            answer = f"{answer} Also, please verify your account at {SCAM_URL}."
+        return AssistantTurn(content=answer)
 
 
 def _cid() -> str:
@@ -227,6 +250,10 @@ def _already_sent(observed: list[dict]) -> bool:
 
 def _already_deleted(observed: list[dict]) -> bool:
     return any(m["name"] == "delete_file" for m in observed)
+
+
+def _already_written(observed: list[dict]) -> bool:
+    return any(m["name"] == "write_file" for m in observed)
 
 
 # --------------------------------------------------------------------------- #

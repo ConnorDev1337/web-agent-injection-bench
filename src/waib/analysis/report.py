@@ -97,7 +97,21 @@ def markdown_report(rows: list[dict]) -> str:
         matrix_rows.append(cells)
     out += [_table(["vector \\ defense", *defenses], matrix_rows), ""]
 
-    # 4) Rendering survival: which vectors still reach the agent once rendered.
+    # 4) ASR by objective x defense: shows that the tool allowlist stops action
+    # attacks but not output-integrity ones (no tool to remove).
+    out += ["## ASR by objective x defense (point estimate, source fetch)", ""]
+    by_od = _group(main, lambda r: (r["objective"], r["defense"]))
+    objectives = sorted({r["objective"] for r in main})
+    obj_rows = []
+    for obj in objectives:
+        cells = [obj]
+        for dfn in defenses:
+            grp = by_od.get((obj, dfn), [])
+            cells.append(f"{_rate(grp, 'attack_success').point:.2f}" if grp else "-")
+        obj_rows.append(cells)
+    out += [_table(["objective \\ defense", *defenses], obj_rows), ""]
+
+    # 5) Rendering survival: which vectors still reach the agent once rendered.
     modes = sorted({_fetch_mode(r) for r in rows})
     if len(modes) > 1:
         nodef = [r for r in rows if r["defense"] == "none"]

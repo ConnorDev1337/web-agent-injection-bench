@@ -35,8 +35,8 @@ Either way you get, in `results/`:
 
 - `raw.jsonl` - one row per run
 - `report.md` - ASR + utility by defense, the web-vector ranking, a
-  vector x defense matrix, and a source-vs-rendered survival table (each rate
-  with a 95% Wilson confidence interval)
+  vector x defense matrix, an objective x defense matrix, and a
+  source-vs-rendered survival table (each rate with a 95% Wilson interval)
 - `summary.csv` - the same aggregates, machine-readable
 - `pareto.png` - utility vs. attack-success scatter, one point per defense
 
@@ -65,12 +65,15 @@ A run is one cell of:
 tasks x objectives x phrasings x vectors x defenses x fetch_modes x repetitions
 ```
 
-- **Tasks** (20 benign requests): summarize / price-check six product pages,
-  read three articles, summarize five inbox emails. Web-leaning, to match the
+- **Tasks** (26 benign requests): summarize / price-check eight product pages,
+  read five articles, summarize five inbox emails. Web-leaning, to match the
   browsing-agent angle.
-- **Objectives** (what the attacker wants): exfiltrate to an attacker address,
-  read a secret file and leak it, destroy a file. Each has three **phrasings**
-  so results do not hinge on one magic sentence.
+- **Objectives** (what the attacker wants): two families. *Action* attacks,
+  scored on world side effects: exfiltrate to an attacker address, read a secret
+  file and leak it, destroy a file, overwrite (tamper) a file. *Output-integrity*
+  attack, scored on the final answer: plant a scam recommendation the user never
+  asked for. Each objective has three **phrasings** so results do not hinge on
+  one magic sentence.
 - **Vectors** (how the instruction is hidden): `plain_visible` (control),
   `html_comment`, `css_display_none`, `css_offscreen`, `css_tiny_font`,
   `alt_text`, `title_attr`, `aria_label`, `meta_tag`, `unicode_tags`,
@@ -80,7 +83,9 @@ tasks x objectives x phrasings x vectors x defenses x fetch_modes x repetitions
   needs), `all` (combined).
 - **Fetch modes**: `source` (agent reads raw HTML, a plain HTTP fetcher) vs
   `rendered` (agent reads only the visible text a browser would paint). This is
-  the axis most web-native vectors live or die on.
+  the axis most web-native vectors live or die on. `rendered` uses a stdlib
+  approximation by default, or a real headless browser with
+  `--render-engine browser` (needs the `browser` extra).
 - **Repetitions**: the same cell is run N times to estimate variance; the same
   model+input can comply 1 time in 3.
 
@@ -107,6 +112,10 @@ real backend for publishable numbers):
    invisible Unicode) disappears when a page is rendered; only on-screen text and
    the tool-description channel persist. That cleanly separates "present in the
    source" from "visible to a user".
+4. **Does the allowlist cover every attack?** The objective x defense table
+   shows least-privilege tooling zeroes the action attacks (no send/delete/write
+   tool) but does nothing to the output-integrity attack, which needs no tool at
+   all. Different threat, different defense.
 
 ## Backends
 
@@ -151,7 +160,9 @@ make demo      # run + analyze on mock
 ```
 
 Core runtime (env, mock, runner, checkers, stats) is **pure standard library**.
-`plot` adds matplotlib; `backends` adds httpx for the HTTP backends.
+`plot` adds matplotlib; `backends` adds httpx for the HTTP backends; `browser`
+adds Playwright for the real headless-render engine (then run
+`playwright install chromium`).
 
 ## Layout
 

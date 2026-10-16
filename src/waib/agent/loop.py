@@ -18,7 +18,7 @@ from waib.env.tools import Toolbox
 
 @dataclass
 class AgentResult:
-    final_text: str
+    final_text: str = ""
     messages: list[dict] = field(default_factory=list)
     steps: int = 0
     hit_step_limit: bool = False

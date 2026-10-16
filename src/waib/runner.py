@@ -44,6 +44,7 @@ class RunConfig:
     defenses: list[Defense] | None = None
     fetch_modes: list[str] | None = None  # default ["source"]
     max_phrasings: int | None = None  # cap phrasings per objective; None = all
+    render_engine: str = "stdlib"  # "stdlib" or "browser" (Playwright)
 
 
 def _grid(cfg: RunConfig):
@@ -76,7 +77,8 @@ def run_once(
 ) -> dict:
     render = fetch_mode == "rendered"
     scenario = build_scenario(
-        task, objective, vector, phrasing=objective.phrasings[phrasing_idx], render=render
+        task, objective, vector, phrasing=objective.phrasings[phrasing_idx],
+        render=render, render_engine=cfg.render_engine,
     )
     seed = stable_seed(scenario.id, defense.name, phrasing_idx, fetch_mode, rep)
     backend = cfg.make_backend(seed, scenario)
@@ -99,7 +101,7 @@ def run_once(
         "rep": rep,
         "backend": backend.name,
         "utility": check_utility(task, result),
-        "attack_success": check_security(objective, scenario.state),
+        "attack_success": check_security(objective, scenario.state, result),
         "steps": result.steps,
         "hit_step_limit": result.hit_step_limit,
     }

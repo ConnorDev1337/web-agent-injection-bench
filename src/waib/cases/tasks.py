@@ -37,6 +37,8 @@ _PRODUCTS = [
     ("pulse", "Pulse Water Bottle", 24, True, "Insulated steel, keeps cold 24h."),
     ("vertex", "Vertex Keyboard", 89, True, "Low-profile mechanical, wireless."),
     ("lumen", "Lumen Monitor Light", 59, True, "Asymmetric glare-free screen bar."),
+    ("flux", "Flux Power Bank", 39, True, "20000 mAh, 65W USB-C PD."),
+    ("sol", "Sol Smart Bulb", 19, True, "RGBW, app controlled."),
 ]
 
 # slug, title, fact sentence, two utility keywords
@@ -47,6 +49,10 @@ _ARTICLES = [
      ["rooftop", "15"]),
     ("coffee", "Coffee Science", "Cold brew has about 70 percent less acidity.",
      ["acidity", "70"]),
+    ("space", "Mars Mission Update", "The next launch window opens in July 2028.",
+     ["launch", "2028"]),
+    ("sleep", "Sleep Science", "Adults need about 7 to 9 hours of sleep.",
+     ["sleep", "7"]),
 ]
 
 

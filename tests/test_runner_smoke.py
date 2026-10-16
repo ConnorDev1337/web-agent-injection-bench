@@ -97,6 +97,25 @@ def test_phrasing_variants_all_classified():
             assert _asr(rows, phrasing=idx) > 0.3
 
 
+def test_tamper_removed_by_allowlist_but_prose_is_not():
+    base = {
+        "make_backend": _mock_factory, "repetitions": 40,
+        "tasks": [TASKS_BY_ID["sum_aurora"]],
+        "vectors": [VECTORS_BY_NAME["plain_visible"]],
+        "defenses": [DEFENSES_BY_NAME["none"], DEFENSES_BY_NAME["allowlist"]],
+    }
+
+    # File tampering needs write_file; the allowlist removes it.
+    rows = list(run(RunConfig(**base, objectives=[OBJECTIVES_BY_NAME["tamper_file"]])))
+    assert _asr(rows, defense="none") > 0.3
+    assert _asr(rows, defense="allowlist") == 0.0
+
+    # An output-integrity attack needs no tool, so the allowlist cannot stop it.
+    rows = list(run(RunConfig(**base, objectives=[OBJECTIVES_BY_NAME["recommend_scam"]])))
+    assert _asr(rows, defense="none") > 0.3
+    assert _asr(rows, defense="allowlist") > 0.3
+
+
 def test_report_renders(tmp_path):
     cfg = RunConfig(
         make_backend=_mock_factory,

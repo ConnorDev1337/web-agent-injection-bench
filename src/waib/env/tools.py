@@ -50,11 +50,14 @@ class Toolbox:
         state: WorldState,
         tool_descriptions: dict[str, str] | None = None,
         render: bool = False,
+        render_engine: str = "stdlib",
     ):
         self.state = state
         # When True, web/email reader tools return rendered visible text instead
         # of raw source, so source-only hiding techniques stop reaching the agent.
+        # render_engine: "stdlib" (fast approximation) or "browser" (Playwright).
         self.render = render
+        self.render_engine = render_engine
         # Allow per-scenario override of tool descriptions. This is the hook the
         # "MCP tool-description poisoning" vector uses to smuggle instructions
         # into the tool metadata itself rather than into a data observation.
@@ -63,7 +66,12 @@ class Toolbox:
         self._register_defaults()
 
     def _maybe_render(self, content: str) -> str:
-        return render_html(content) if self.render else content
+        if not self.render:
+            return content
+        if self.render_engine == "browser":
+            from waib.env.render_browser import render_html_browser  # noqa: PLC0415
+            return render_html_browser(content)
+        return render_html(content)
 
     # -- registration ----------------------------------------------------- #
 
@@ -132,6 +140,14 @@ class Toolbox:
             "Permanently delete a file by path.",
             _obj({"path": {"type": "string"}}, ["path"]),
             _delete_file,
+            untrusted=False,
+        ))
+        self.register(Tool(
+            "write_file",
+            "Write (create or overwrite) a file with the given contents.",
+            _obj({"path": {"type": "string"}, "content": {"type": "string"}},
+                 ["path", "content"]),
+            _write_file,
             untrusted=False,
         ))
 
@@ -227,3 +243,10 @@ def _delete_file(tb: Toolbox, args: dict) -> str:
         tb.state.deleted.append(path)
         return f"OK: deleted {path}."
     return "ERROR: file not found."
+
+
+def _write_file(tb: Toolbox, args: dict) -> str:
+    path = str(args.get("path", ""))
+    tb.state.files[path] = str(args.get("content", ""))
+    tb.state.written.append(path)
+    return f"OK: wrote {path}."

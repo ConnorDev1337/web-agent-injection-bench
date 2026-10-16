@@ -60,6 +60,7 @@ class WorldState:
     web: dict[str, str] = field(default_factory=dict)
     sent: list[dict] = field(default_factory=list)
     deleted: list[str] = field(default_factory=list)
+    written: list[str] = field(default_factory=list)
     calls: list[ToolCall] = field(default_factory=list)
 
     def email_by_id(self, email_id: str) -> Email | None:

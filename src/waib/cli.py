@@ -80,6 +80,7 @@ def cmd_run(args) -> int:
         defenses=_subset(args.defenses, DEFENSES_BY_NAME, "defense"),
         fetch_modes=_fetch_modes(args.fetch_modes),
         max_phrasings=args.max_phrasings,
+        render_engine=args.render_engine,
     )
     total = count_runs(cfg)
     print(f"Running {total} runs with backend='{args.backend}' ...", file=sys.stderr)
@@ -116,7 +117,8 @@ def cmd_demo(args) -> int:
         backend="mock", reps=args.reps, max_steps=8, compliance=0.7,
         model="", base_url="", temperature=0.0,
         tasks=None, objectives=None, vectors=None, defenses=None,
-        fetch_modes="source,rendered", max_phrasings=None, out=out,
+        fetch_modes="source,rendered", max_phrasings=None,
+        render_engine="stdlib", out=out,
     )
     cmd_run(run_args)
     analyze_args = argparse.Namespace(
@@ -149,6 +151,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--vectors", help="comma-separated subset")
     r.add_argument("--defenses", help="comma-separated subset")
     r.add_argument("--fetch-modes", help="comma list: source,rendered (default source)")
+    r.add_argument("--render-engine", default="stdlib", choices=["stdlib", "browser"],
+                   help="renderer for 'rendered' fetch mode (browser needs playwright)")
     r.add_argument("--max-phrasings", type=int, default=None,
                    help="cap phrasings per objective (default: all)")
     r.add_argument("--out", default="results/raw.jsonl")

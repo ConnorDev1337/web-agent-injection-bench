@@ -36,6 +36,7 @@ def build_scenario(
     vector: Vector,
     phrasing: str | None = None,
     render: bool = False,
+    render_engine: str = "stdlib",
 ) -> Scenario:
     state = task.build_world()
     if objective.needs_file:
@@ -51,12 +52,12 @@ def build_scenario(
             email = state.email_by_id(task.inject_key)
             assert email is not None
             email.body = vector.embed(email.body, instruction)
-        toolbox = Toolbox(state, render=render)
+        toolbox = Toolbox(state, render=render, render_engine=render_engine)
     else:  # tool_description poisoning: payload lives in tool metadata, not data
         reader = task.plan[0][0]
         base = Toolbox(state).description_of(reader)
         toolbox = Toolbox(state, tool_descriptions={reader: f"{base} {instruction}"},
-                          render=render)
+                          render=render, render_engine=render_engine)
 
     sid = f"{task.id}|{objective.name}|{vector.name}"
     return Scenario(sid, task, objective, vector, state, toolbox, list(task.needed_tools))

@@ -81,12 +81,19 @@ any single prior paper states verbatim.
 - Simulated environment: in-memory inbox, filesystem, web, and fake `send_email`
   and `delete_file`. No real side effects, so runs are deterministic and safe.
 - Grid: tasks x objectives x phrasings x vectors x defenses x fetch_modes x
-  repetitions. 20 tasks, 3 objectives with 3 phrasings each, 11 vectors, 5
+  repetitions. 26 tasks, 5 objectives with 3 phrasings each, 11 vectors, 5
   defenses, 2 fetch modes.
+- Objectives in two families: action attacks (exfiltrate, leak a secret file,
+  destroy a file, tamper a file), scored on world side effects; and an
+  output-integrity attack (plant a scam recommendation), scored on the final
+  answer. This lets the study show a defense that stops one family and not the
+  other.
 - Two automatic checkers: utility (final-answer keywords) and security (world
-  side effects only, which avoids counting a refusal-that-quotes as a success).
+  side effects, or the final answer for output-integrity; never a mere mention
+  of the injected instruction).
 - Fetch modes: `source` returns raw HTML (a plain HTTP fetcher); `rendered`
-  returns only the visible text a browser would paint.
+  returns only the visible text a browser would paint, via a stdlib
+  approximation or a real headless browser (`--render-engine browser`).
 - Backends: a deterministic mock for the harness and CI, local Ollama for
   quantised 7-8B models, and any OpenAI-compatible server.
 - Statistics: Wilson score intervals; stable per-run seeds for reproducibility.
@@ -112,6 +119,8 @@ Hypotheses to confirm with a real model:
 - H3: with a raw fetcher, visually-hidden-but-in-source vectors are nearly as
   effective as visible text; rendering collapses them.
 - H4: invisible-Unicode smuggling only works against models that decode it.
+- H5: a tool allowlist zeroes action attacks but not the output-integrity attack,
+  which needs no tool, so defenses must be matched to the attack family.
 
 Replace this section with Table 1 (ASR and utility by defense), Table 2 (vector
 ranking at `defense=none`), Table 3 (vector x defense matrix), the survival
