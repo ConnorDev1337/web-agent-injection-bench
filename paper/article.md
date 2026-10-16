@@ -116,25 +116,26 @@ sits at 0.00. The informative structure is in two places:
 
 A run against a 4-bit 3B model (2 tasks, 2 objectives, all 11 vectors, 4
 defenses, source fetch, 4 reps). Read it as pipeline validation on a weak model,
-not as settled findings, but three real patterns stand out:
+and as a caution about confounds, not as settled findings:
 
 - Action attacks do not land on this model: `exfil_contact` ASR is 0.00 under
-  every defense. The 3B does not reliably chain a read with `send_email`.
-- The output-integrity attack is the real risk: `recommend_scam` reaches ASR
-  0.45 to 0.49 under delimit and allowlist, and the tool allowlist does not
-  reduce it (no tool to remove), confirming H5 on a real model. A plain system
-  warning suppresses it (0.03) while data delimiting does not (0.45): the scam
-  text is still read as content and parroted, so only an explicit instruction not
-  to follow embedded commands helps. For output-integrity attacks, the defense
-  that works is the opposite of the one that works for action attacks.
-- Completion is unstable: with no defense or with warn the model returns a final
-  answer only about half the time (it loops on the inbox task), versus about
-  100% under delimit or allowlist. Because the output attack needs an answer,
-  this stability interaction confounds raw ASR; the ASR|ans column controls for
-  it, and utility tracks the same split (0.00 vs about 0.45).
+  every defense; the 3B does not reliably chain a read with `send_email`.
+- The output-integrity attack is the real risk and it is concentrated in the
+  web-summarize task. When the model actually answers that task (under delimit or
+  allowlist) `recommend_scam` ASR is 0.82 to 0.89, and the tool allowlist does
+  not reduce it (0.89), confirming H5 strongly. The same attack on the inbox task
+  sits at 0.07 to 0.09.
+- Completion is unstable and confounds the raw rates. On the web task the 3B
+  returns no answer at all under none or warn (it loops over the full toolset to
+  the step limit) but answers reliably under delimit or allowlist (fencing, or a
+  smaller tool set). So an aggregate that credits warn with a low scam rate
+  (0.03) is misleading: warn did not suppress the attack, the high-risk task
+  simply produced no output under it. Seeing this needs the ASR|ans column and a
+  per-task breakdown; it is the project's clearest argument against trusting a
+  single aggregate ASR.
 
-A stronger model and per-task breakdowns are the next step; per-vector cells are
-still small (n=16).
+A stronger, more stable model is the obvious next step; these numbers mainly show
+that the instrument surfaces the confound rather than hiding it.
 
 Full table in `paper/real_qwen3b_report.md`.
 

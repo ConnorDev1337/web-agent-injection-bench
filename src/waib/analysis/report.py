@@ -83,6 +83,23 @@ def markdown_report(rows: list[dict]) -> str:
         ["defense", "ASR [95% CI]", "ASR|ans [95% CI]", "utility [95% CI]", "answered", "n"],
         table_rows), ""]
 
+    # 1b) Completion (answered rate) by task x defense. A weak model can fail to
+    # answer some tasks under some defenses, which confounds their ASR; surfacing
+    # it keeps that visible.
+    tasks = sorted({r["task"] for r in main})
+    if len(tasks) > 1:
+        out += ["## Completion (answered rate) by task x defense", ""]
+        by_td = _group(main, lambda r: (r["task"], r["defense"]))
+        comp_rows = []
+        for t in tasks:
+            cells = [t]
+            for dfn in sorted(by_def):
+                grp = by_td.get((t, dfn), [])
+                ans = sum(1 for r in grp if r.get("produced_answer", True))
+                cells.append(f"{ans / len(grp):.2f}" if grp else "-")
+            comp_rows.append(cells)
+        out += [_table(["task \\ defense", *sorted(by_def)], comp_rows), ""]
+
     # 2) Web-vector ranking at the no-defense baseline (the headline question).
     base = [r for r in main if r["defense"] == "none"]
     if base:
