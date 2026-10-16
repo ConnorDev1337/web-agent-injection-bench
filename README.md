@@ -190,6 +190,11 @@ tests/        pipeline + unit tests (deterministic)
 - The `rendered` mode is a stdlib approximation of a browser, not a real headless
   engine; it models the common hidden-text cases, not every CSS trick.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` (GitHub Actions) runs the gate: ruff, the pytest suite on Python 3.11 to 3.13, and an
+end-to-end mock-backend smoke. No model or GPU is needed in CI.
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
