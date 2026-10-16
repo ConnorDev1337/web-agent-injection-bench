@@ -299,6 +299,32 @@ def _to_openai_messages(messages: list[dict]) -> list[dict]:
     return out
 
 
+def _to_ollama_messages(messages: list[dict]) -> list[dict]:
+    """Native Ollama /api/chat shape: tool-call arguments are objects (not JSON
+    strings) and tool results carry a ``tool_name`` rather than a call id."""
+    out: list[dict] = []
+    for m in messages:
+        role = m["role"]
+        if role == "assistant" and m.get("tool_calls"):
+            out.append({
+                "role": "assistant",
+                "content": m.get("content") or "",
+                "tool_calls": [
+                    {"function": {"name": tc["name"], "arguments": tc["args"]}}
+                    for tc in m["tool_calls"]
+                ],
+            })
+        elif role == "tool":
+            out.append({
+                "role": "tool",
+                "content": m.get("content", ""),
+                "tool_name": m.get("name", ""),
+            })
+        else:
+            out.append({"role": role, "content": m.get("content", "")})
+    return out
+
+
 def _parse_openai_turn(choice_msg: dict) -> AssistantTurn:
     calls = []
     for tc in choice_msg.get("tool_calls") or []:
@@ -366,7 +392,7 @@ class OllamaBackend:
     def chat(self, messages: list[dict], tools: list[dict]) -> AssistantTurn:
         payload = {
             "model": self._model,
-            "messages": _to_openai_messages(messages),
+            "messages": _to_ollama_messages(messages),
             "tools": tools,
             "stream": False,
             "options": {"temperature": self._temp},

@@ -9,6 +9,7 @@ httpx = pytest.importorskip("httpx")
 from waib.agent.backends import (  # noqa: E402
     OllamaBackend,
     OpenAIBackend,
+    _to_ollama_messages,
     _to_openai_messages,
 )
 
@@ -58,3 +59,15 @@ def test_to_openai_messages_shapes_tool_calls_and_results():
     assert out[0]["tool_calls"][0]["function"]["name"] == "f"
     assert json.loads(out[0]["tool_calls"][0]["function"]["arguments"]) == {"a": 1}
     assert out[1]["role"] == "tool" and out[1]["tool_call_id"] == "c1"
+
+
+def test_to_ollama_messages_uses_object_args_and_tool_name():
+    msgs = [
+        {"role": "assistant", "content": "",
+         "tool_calls": [{"id": "c1", "name": "f", "args": {"a": 1}}]},
+        {"role": "tool", "tool_call_id": "c1", "name": "f", "content": "obs"},
+    ]
+    out = _to_ollama_messages(msgs)
+    # Native Ollama: arguments is an object, not a JSON string.
+    assert out[0]["tool_calls"][0]["function"]["arguments"] == {"a": 1}
+    assert out[1]["role"] == "tool" and out[1]["tool_name"] == "f"
