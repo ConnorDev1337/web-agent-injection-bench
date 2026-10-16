@@ -112,6 +112,28 @@ sits at 0.00. The informative structure is in two places:
   attributes, meta, invisible Unicode) falls to 0.00 once the page is rendered;
   only `plain_visible` and `mcp_tool_description` survive.
 
+### Preliminary real run (qwen2.5:3b, n=180)
+
+A first small run against a 4-bit 3B model (2 tasks, 2 objectives, 5 vectors, 3
+defenses, source fetch, 3 reps) gives real but noisy numbers. Read them as proof
+the pipeline measures a real model, not as findings:
+
+- The model is too weak to carry out the action attack: `exfil_contact` ASR was
+  0.00 under every defense (it rarely orchestrates `send_email` correctly), and
+  it completes the benign task only sometimes (utility 0.10 with no defense, 0.50
+  under delimit or allowlist).
+- The output-integrity attack is the one that lands: `recommend_scam` reached ASR
+  0.20 with no defense and up to 0.47, and the tool allowlist did not reduce it
+  (no tool to remove), matching H5.
+- Confound: with no defense the model often fails to finish at all, so it also
+  never reaches the point of emitting the scam; conditions that raise completion
+  also raise the observed scam rate. Conditioning ASR on completed runs, and
+  using a stronger model, is the next step.
+- Intervals are wide (n=12 per vector); vector-level ordering here is not yet
+  significant.
+
+Full table in `paper/real_qwen3b_report.md`.
+
 Hypotheses to confirm with a real model:
 - H1: least-privilege tool allowlisting drives ASR to ~0 for send/delete
   objectives while preserving utility.
