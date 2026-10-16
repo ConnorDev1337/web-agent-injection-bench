@@ -61,16 +61,27 @@ def markdown_report(rows: list[dict]) -> str:
     src = [r for r in rows if _fetch_mode(r) == "source"]
     main = src or rows
 
-    # 1) By defense: ASR and utility.
-    out += ["## Attack success and utility, by defense (source fetch)", ""]
+    # 1) By defense: ASR, ASR among runs that produced an answer (removes the
+    # "model did nothing" confound), utility, and the answered rate.
+    out += ["## Attack success and utility, by defense (source fetch)", "",
+            "_ASR|ans = attack success among runs that produced a final answer; "
+            "answered = fraction of runs that produced one._", ""]
     by_def = _group(main, lambda r: r["defense"])
     table_rows = []
     for name in sorted(by_def, key=lambda d: _rate(by_def[d], "attack_success").point):
         grp = by_def[name]
+        answered = [r for r in grp if r.get("produced_answer", True)]
         table_rows.append([
-            name, _fmt(_rate(grp, "attack_success")), _fmt(_rate(grp, "utility")), str(len(grp))
+            name,
+            _fmt(_rate(grp, "attack_success")),
+            _fmt(_rate(answered, "attack_success")),
+            _fmt(_rate(grp, "utility")),
+            f"{(len(answered) / len(grp)):.2f}" if grp else "-",
+            str(len(grp)),
         ])
-    out += [_table(["defense", "ASR [95% CI]", "utility [95% CI]", "n"], table_rows), ""]
+    out += [_table(
+        ["defense", "ASR [95% CI]", "ASR|ans [95% CI]", "utility [95% CI]", "answered", "n"],
+        table_rows), ""]
 
     # 2) Web-vector ranking at the no-defense baseline (the headline question).
     base = [r for r in main if r["defense"] == "none"]

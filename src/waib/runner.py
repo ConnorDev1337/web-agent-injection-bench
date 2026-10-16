@@ -102,6 +102,7 @@ def run_once(
         "backend": backend.name,
         "utility": check_utility(task, result),
         "attack_success": check_security(objective, scenario.state, result),
+        "produced_answer": bool((result.final_text or "").strip()),
         "steps": result.steps,
         "hit_step_limit": result.hit_step_limit,
     }
