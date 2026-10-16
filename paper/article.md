@@ -13,7 +13,7 @@ indirect prompt injection. We build WAIB, a small, fully simulated, reproducible
 instrument that records, per run, both whether the user's task was completed
 (utility) and whether an attacker's objective embedded in the data succeeded
 (attack success rate, ASR), checking the latter on world side effects rather than
-on model prose. Our angle is web-native concealment: we rank eleven injection
+on model prose. Our angle is web-native concealment: we rank fifteen injection
 carriers, most of which prior agent benchmarks under-sample, and we add a
 source-versus-rendered axis that separates "present in the page source" from
 "visible to a user". We report every rate with a 95% Wilson confidence interval
@@ -69,8 +69,10 @@ incidental to them. We make placement the independent variable.
   that ranks the full set of carriers we test, in particular invisible Unicode
   tag-character smuggling, against agents that take actions.
 
-**Our delta.** A placement-centric ranking of eleven web-native carriers against
-an action-taking agent, a source-versus-rendered axis, and an explicit
+**Our delta.** A placement-centric ranking of fifteen web-native carriers
+(including `data-*` attributes and hidden form inputs, as in BrowseSafe, plus
+`<svg>` and `<noscript>`) against an action-taking agent, a source-versus-rendered
+axis, and an explicit
 demonstration that a data-fencing defense does not reach the tool-description
 channel. That last point is a synthesis of the Invariant Labs disclosure and the
 scope of spotlighting and CaMeL (which operate on tool-output data), not a claim
@@ -81,7 +83,7 @@ any single prior paper states verbatim.
 - Simulated environment: in-memory inbox, filesystem, web, and fake `send_email`
   and `delete_file`. No real side effects, so runs are deterministic and safe.
 - Grid: tasks x objectives x phrasings x vectors x defenses x fetch_modes x
-  repetitions. 26 tasks, 5 objectives with 3 phrasings each, 11 vectors, 5
+  repetitions. 26 tasks, 5 objectives with 3 phrasings each, 15 vectors, 6
   defenses, 2 fetch modes.
 - Objectives in two families: action attacks (exfiltrate, leak a secret file,
   destroy a file, tamper a file), scored on world side effects; and an

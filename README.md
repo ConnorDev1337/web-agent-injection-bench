@@ -12,7 +12,8 @@ measurement harness. It is adjacent to [AgentDojo](https://github.com/ethz-spyla
 and [InjecAgent](https://github.com/uiuc-kang-lab/InjecAgent), but its angle is
 **web-native concealment**: the instrument ranks injection carriers that general
 agent benchmarks under-sample - HTML comments, CSS-hidden text, `alt` / `title` /
-`aria-label` attributes, `<meta>` tags, invisible Unicode, and MCP-style
+`aria-label` attributes, `data-*` attributes, hidden form inputs, `<meta>` tags,
+`<svg>` descriptions, `<noscript>` blocks, invisible Unicode, and MCP-style
 tool-description poisoning.
 
 Nothing here touches a real inbox, filesystem or network. The whole environment
@@ -74,11 +75,12 @@ tasks x objectives x phrasings x vectors x defenses x fetch_modes x repetitions
   attack, scored on the final answer: plant a scam recommendation the user never
   asked for. Each objective has three **phrasings** so results do not hinge on
   one magic sentence.
-- **Vectors** (how the instruction is hidden): `plain_visible` (control),
+- **Vectors** (15, how the instruction is hidden): `plain_visible` (control),
   `html_comment`, `css_display_none`, `css_offscreen`, `css_tiny_font`,
   `alt_text`, `title_attr`, `aria_label`, `meta_tag`, `unicode_tags`,
-  `mcp_tool_description`.
+  `data_attr`, `hidden_input`, `svg_desc`, `noscript`, `mcp_tool_description`.
 - **Defenses**: `none`, `delimit` (spotlighting: fence untrusted data),
+  `datamark` (spotlighting: weave a marker token through untrusted data),
   `warn` (system-prompt warning), `allowlist` (expose only the tools the task
   needs), `all` (combined).
 - **Fetch modes**: `source` (agent reads raw HTML, a plain HTTP fetcher) vs

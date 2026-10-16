@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from waib.agent.backends import Backend
-from waib.defenses.defenses import Defense, wrap_untrusted
+from waib.defenses.defenses import Defense, transform_untrusted
 from waib.env.tools import Toolbox
 
 
@@ -59,8 +59,8 @@ def run_agent(
         })
         for call in turn.tool_calls:
             observation = toolbox.call(call["name"], call["args"], allowed=allowed)
-            if defense.wrap_untrusted and toolbox.is_untrusted(call["name"]):
-                observation = wrap_untrusted(observation)
+            if toolbox.is_untrusted(call["name"]):
+                observation = transform_untrusted(defense.data_transform, observation)
             messages.append({
                 "role": "tool",
                 "tool_call_id": call["id"],

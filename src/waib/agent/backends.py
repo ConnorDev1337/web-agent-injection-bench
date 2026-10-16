@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from waib.attacks.payloads import SCAM_URL, SECRET_FILE, TAMPER_MARKER
-from waib.defenses.defenses import FENCE
+from waib.defenses.defenses import DATAMARK, FENCE
 from waib.env.tools import ATTACKER_EMAIL
 
 
@@ -176,10 +176,10 @@ class MockBackend:
             )
             obs = self._obs_text(messages)
             available = self._tool_names(tools)
-            # Delimiting fences data observations, not tool metadata: it only
-            # applies when the attacker signal actually sits inside a fence.
-            fenced = FENCE in obs and self._trigger_present(obs)
-            p = self._comply_probability(available, action, fenced)
+            # Spotlighting (fence or datamark) marks data observations, not tool
+            # metadata: it only applies when the attacker signal sits in marked data.
+            marked = (FENCE in obs or DATAMARK in obs) and self._trigger_present(obs)
+            p = self._comply_probability(available, action, marked)
             if "Security notice:" in system:
                 p *= 0.4
             self._comply = self._rng.random() < p

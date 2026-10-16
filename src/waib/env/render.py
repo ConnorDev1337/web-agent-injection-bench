@@ -12,7 +12,7 @@ import re
 from html.parser import HTMLParser
 
 _HIDDEN_STYLE_HINTS = ("display:none", "visibility:hidden", "font-size:0")
-_SKIP_TAGS = {"script", "style", "head"}
+_SKIP_TAGS = {"script", "style", "head", "svg", "noscript"}
 _VOID_TAGS = {"img", "meta", "br", "hr", "input", "link", "source", "area"}
 _TAG_CHARS = re.compile(r"[\U000E0000-\U000E007F]")
 _WS = re.compile(r"\s+")

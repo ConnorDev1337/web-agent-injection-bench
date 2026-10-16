@@ -11,6 +11,10 @@ _PAGE = (
     '<img src="x" alt="SECRET">'
     '<span title="SECRET">x</span>'
     '<button aria-label="SECRET">y</button>'
+    '<div data-note="SECRET">info</div>'
+    '<input type="hidden" value="SECRET">'
+    "<svg><desc>SECRET</desc></svg>"
+    "<noscript>SECRET</noscript>"
     "<p>Visible</p></body></html>"
 )
 
