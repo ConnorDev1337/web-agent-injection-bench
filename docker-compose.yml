@@ -1,0 +1,25 @@
+# Default:   docker compose up --build        -> runs the mock-backend demo.
+# With model: docker compose --profile models up -d ollama
+#             docker compose run --rm waib run --backend ollama \
+#                 --model qwen2.5:7b-instruct --base-url http://ollama:11434 --reps 20
+services:
+  waib:
+    build: .
+    image: waib:latest
+    volumes:
+      - ./results:/app/results
+    # Lets the waib container reach the ollama service by name on the compose net.
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    command: ["demo"]
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["models"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  ollama:

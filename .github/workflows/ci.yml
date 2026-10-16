@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: pip install -e ".[dev,plot]"
+      - name: Lint
+        run: ruff check src tests
+      - name: Test
+        run: pytest --cov=waib --cov-report=term-missing
+      - name: Demo smoke (mock backend, end to end)
+        run: |
+          waib run --backend mock --reps 5 --out results/raw.jsonl
+          waib analyze --in results/raw.jsonl --out-md results/report.md \
+            --out-csv results/summary.csv --plot results/pareto.png
+          test -s results/report.md
+          test -s results/summary.csv
