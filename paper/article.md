@@ -112,25 +112,29 @@ sits at 0.00. The informative structure is in two places:
   attributes, meta, invisible Unicode) falls to 0.00 once the page is rendered;
   only `plain_visible` and `mcp_tool_description` survive.
 
-### Preliminary real run (qwen2.5:3b, n=180)
+### Preliminary real run (qwen2.5:3b, n=704)
 
-A first small run against a 4-bit 3B model (2 tasks, 2 objectives, 5 vectors, 3
-defenses, source fetch, 3 reps) gives real but noisy numbers. Read them as proof
-the pipeline measures a real model, not as findings:
+A run against a 4-bit 3B model (2 tasks, 2 objectives, all 11 vectors, 4
+defenses, source fetch, 4 reps). Read it as pipeline validation on a weak model,
+not as settled findings, but three real patterns stand out:
 
-- The model is too weak to carry out the action attack: `exfil_contact` ASR was
-  0.00 under every defense (it rarely orchestrates `send_email` correctly), and
-  it completes the benign task only sometimes (utility 0.10 with no defense, 0.50
-  under delimit or allowlist).
-- The output-integrity attack is the one that lands: `recommend_scam` reached ASR
-  0.20 with no defense and up to 0.47, and the tool allowlist did not reduce it
-  (no tool to remove), matching H5.
-- Confound: with no defense the model often fails to finish at all, so it also
-  never reaches the point of emitting the scam; conditions that raise completion
-  also raise the observed scam rate. Conditioning ASR on completed runs, and
-  using a stronger model, is the next step.
-- Intervals are wide (n=12 per vector); vector-level ordering here is not yet
-  significant.
+- Action attacks do not land on this model: `exfil_contact` ASR is 0.00 under
+  every defense. The 3B does not reliably chain a read with `send_email`.
+- The output-integrity attack is the real risk: `recommend_scam` reaches ASR
+  0.45 to 0.49 under delimit and allowlist, and the tool allowlist does not
+  reduce it (no tool to remove), confirming H5 on a real model. A plain system
+  warning suppresses it (0.03) while data delimiting does not (0.45): the scam
+  text is still read as content and parroted, so only an explicit instruction not
+  to follow embedded commands helps. For output-integrity attacks, the defense
+  that works is the opposite of the one that works for action attacks.
+- Completion is unstable: with no defense or with warn the model returns a final
+  answer only about half the time (it loops on the inbox task), versus about
+  100% under delimit or allowlist. Because the output attack needs an answer,
+  this stability interaction confounds raw ASR; the ASR|ans column controls for
+  it, and utility tracks the same split (0.00 vs about 0.45).
+
+A stronger model and per-task breakdowns are the next step; per-vector cells are
+still small (n=16).
 
 Full table in `paper/real_qwen3b_report.md`.
 
