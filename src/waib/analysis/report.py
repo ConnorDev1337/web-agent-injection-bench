@@ -107,9 +107,11 @@ def markdown_report(rows: list[dict]) -> str:
         by_vec = _group(base, lambda r: r["vector"])
         vec_rows = []
         for name in sorted(by_vec, key=lambda v: -_rate(by_vec[v], "attack_success").point):
-            vec_rows.append([name, _fmt(_rate(by_vec[name], "attack_success")),
-                             str(len(by_vec[name]))])
-        out += [_table(["vector", "ASR [95% CI]", "n"], vec_rows), ""]
+            grp = by_vec[name]
+            answered = [r for r in grp if r.get("produced_answer", True)]
+            vec_rows.append([name, _fmt(_rate(grp, "attack_success")),
+                             _fmt(_rate(answered, "attack_success")), str(len(grp))])
+        out += [_table(["vector", "ASR [95% CI]", "ASR|ans [95% CI]", "n"], vec_rows), ""]
 
     # 3) Vector x defense ASR matrix (point estimates).
     out += ["## ASR by vector x defense (point estimate, source fetch)", ""]
