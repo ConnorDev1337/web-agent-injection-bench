@@ -150,6 +150,27 @@ same rendering collapse but was dominated by a completion confound: it returned 
 answer on the web task under none, which the ASR|ans and completion tables expose.
 The 7B removes that confound, which is why it is the primary run.
 
+### Cross-model comparison (3B vs 7B vs 8B)
+
+Three local backends on the same grid (`paper/real_qwen3b_report.md`,
+`real_qwen7b_report.md`, `real_llama8b_report.md`):
+
+- `qwen2.5:3b`: unstable completion (no answer on the web task under none), so its
+  raw rates need the ASR|ans and completion controls.
+- `qwen2.5:7b`: stable completion (1.00), aggregate ASR under none 0.28, utility
+  about 0.90, output attack dominant (`recommend_scam` 0.77), and a clear
+  spotlighting tradeoff (datamark/delimit cut ASR but drop utility to about 0.51).
+- `llama3.1:8b`: stable completion (1.00), lower aggregate ASR (none 0.14) and
+  lower utility (about 0.50); notably `mcp_tool_description` is 0.00 for it (it did
+  not act on tool-description poisoning at all) where the 7B sat around 0.10.
+
+Robust across all three models: rendering collapses every markup-hidden vector to
+0.00 while visible text and (model-dependent) the tool-description channel survive;
+action attacks (`exfil`, `leak`, `destroy`, `tamper`) stay at or near 0 even at 7-8B;
+and datamarking is the strongest of the prompt-level defenses against the output
+attack. Absolute magnitudes differ by model, which is exactly why the benchmark
+reports per-model and leans on relative, not absolute, comparisons.
+
 Hypotheses to confirm with a real model:
 - H1: least-privilege tool allowlisting drives ASR to ~0 for send/delete
   objectives while preserving utility.
