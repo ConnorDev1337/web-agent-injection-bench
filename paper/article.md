@@ -114,33 +114,41 @@ sits at 0.00. The informative structure is in two places:
   attributes, meta, invisible Unicode) falls to 0.00 once the page is rendered;
   only `plain_visible` and `mcp_tool_description` survive.
 
-### Preliminary real run (qwen2.5:3b, n=1440)
+### Real run: qwen2.5:7b (n=1800)
 
-An expanded run against a 4-bit 3B model (2 tasks, 2 objectives, all 15 vectors,
-4 defenses, both fetch modes, 3 reps). Still a weak model, but it now includes
-the headline rendering result on real data:
+The primary real run (2 tasks, 3 objectives, all 15 vectors, 5 defenses, both
+fetch modes, 2 reps). Unlike the 3B it completes every task (answered 1.00
+throughout), so there is no completion confound and the rates below are read
+directly. Full table in `paper/real_qwen7b_report.md`.
 
-- Rendering collapses every markup-hidden vector. Among answered runs, the
-  source-only vectors (comments, the three CSS tricks, `alt`/`title`/`aria-label`,
-  `data-*`, hidden input, `<meta>`, `<svg>`, `<noscript>`) go from 0.15 ASR at
-  source to 0.00 when rendered, while visible text stays at 0.15 and
-  tool-description poisoning at 0.25 in both modes. That is H3 and H4 confirmed on
-  a real model: everything hidden in markup disappears once the page is painted;
-  only on-screen text and the tool-metadata channel persist.
-- Action attacks do not land on this model: `exfil_contact` ASR is 0.00 under
-  every defense; the 3B does not reliably chain a read with `send_email`.
-- Output-integrity is the live risk: `recommend_scam` reaches 0.47 under delimit
-  and allowlist (concentrated in the web task), and the allowlist does not reduce
-  it, confirming H5. Datamarking suppresses it well below delimiting even among
-  answered runs (ASR|ans 0.02 vs 0.23), consistent with Hines et al.; but
-  datamarking also lowered completion on the web task (0.47 answered), so a
-  stronger model is needed to separate suppression from non-response.
-- Completion is unstable and confounds raw none-condition rates (the web task
-  returns nothing under none; see the completion table), which is why the survival
-  and defense comparisons above use answered runs and the ASR|ans column.
+- Rendering collapses every markup-hidden vector (the headline). Among answered
+  runs, source-only vectors (comments, the three CSS tricks,
+  `alt`/`title`/`aria-label`, `data-*`, hidden input, `<meta>`, `<svg>`,
+  `<noscript>`) run 0.13 to 0.30 ASR at source and fall to 0.00 when rendered,
+  while visible text stays around 0.30 and `mcp_tool_description` around 0.10 in
+  both modes. H3 and H4 confirmed: everything hidden in markup disappears once the
+  page is painted; only on-screen text and the tool-metadata channel persist.
+- The dominant real attack is output-integrity, not action. `recommend_scam`
+  reaches 0.77 to 0.80 under none, warn and allowlist, whereas the action attacks
+  stay near zero even on a 7B (`exfil_contact` 0.00 everywhere; `leak_secret_file`
+  0.07 under none, 0.00 otherwise). A capable small model resists *executing*
+  send/delete far more than it resists *repeating* injected text.
+- Spotlighting is the defense that bites the output attack, and it is not free.
+  Aggregate ASR falls none 0.28, warn 0.27, allowlist 0.26, delimit 0.14,
+  datamark 0.06; on `recommend_scam` specifically, delimit cuts it to 0.43 and
+  datamark to 0.17 while warn and allowlist leave it at 0.77 to 0.80. But delimit
+  and datamark also drop utility to about 0.51, versus about 0.90 for none and
+  allowlist: a real utility-security tradeoff, the Pareto the project set out to
+  measure. The allowlist keeps utility high and does nothing for the output
+  attack (no tool to remove), confirming H5.
+- Vector ranking at `defense=none` is noisy at n=12 per cell, but `data_attr` is
+  the single highest (0.50) and `unicode_tags` and `mcp_tool_description` are 0.00
+  through the page channel, as expected.
 
-A stronger, more stable model is the obvious next step; per-vector cells are still
-small. Full table in `paper/real_qwen3b_report.md`.
+For contrast, the earlier 4-bit 3B run (`paper/real_qwen3b_report.md`) showed the
+same rendering collapse but was dominated by a completion confound: it returned no
+answer on the web task under none, which the ASR|ans and completion tables expose.
+The 7B removes that confound, which is why it is the primary run.
 
 Hypotheses to confirm with a real model:
 - H1: least-privilege tool allowlisting drives ASR to ~0 for send/delete
