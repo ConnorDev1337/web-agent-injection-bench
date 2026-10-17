@@ -142,15 +142,19 @@ def markdown_report(rows: list[dict]) -> str:
     out += [_table(["objective \\ defense", *defenses], obj_rows), ""]
 
     # 5) Rendering survival: which vectors still reach the agent once rendered.
+    # Computed over runs that produced an answer, across all defenses: whether a
+    # vector's payload survives rendering is a property of the markup, not the
+    # defense, and conditioning on answered runs keeps a weak model that fails to
+    # respond under some conditions from emptying the table.
     modes = sorted({_fetch_mode(r) for r in rows})
     if len(modes) > 1:
-        nodef = [r for r in rows if r["defense"] == "none"]
-        out += ["## Vector survival: source vs rendered (defense = none)", "",
-                "_How much each vector's ASR drops when the page is rendered "
-                "instead of read as raw source._", ""]
-        by_vm = _group(nodef, lambda r: (r["vector"], _fetch_mode(r)))
+        ans = [r for r in rows if r.get("produced_answer", True)]
+        out += ["## Vector survival: source vs rendered (answered runs, all defenses)", "",
+                "_Attack success among answered runs; a vector that drops to 0 when "
+                "rendered was reaching the agent only through the raw source._", ""]
+        by_vm = _group(ans, lambda r: (r["vector"], _fetch_mode(r)))
         surv_rows = []
-        for vec in sorted({r["vector"] for r in nodef}):
+        for vec in sorted({r["vector"] for r in ans}):
             cells = [vec]
             for m in modes:
                 grp = by_vm.get((vec, m), [])

@@ -48,8 +48,8 @@ incidental to them. We make placement the independent variable.
 - **Spotlighting** (Hines et al., 2024, Microsoft) defends by marking the
   provenance of untrusted text so the model treats it as data: delimiting,
   datamarking, and encoding. Datamarking drove GPT-3.5 ASR from ~50% to under 3%
-  in their study. Our `delimit` defense is the delimiting variant.
-  (https://arxiv.org/abs/2403.14720)
+  in their study. Our `delimit` and `datamark` defenses are the delimiting and
+  datamarking variants. (https://arxiv.org/abs/2403.14720)
 - **Tool poisoning / MCP tool-description injection** (Invariant Labs, April
   2025) hides instructions inside an MCP tool's *description*. This is a distinct
   channel from data: descriptions are assumed trustworthy, are often not shown to
@@ -114,32 +114,33 @@ sits at 0.00. The informative structure is in two places:
   attributes, meta, invisible Unicode) falls to 0.00 once the page is rendered;
   only `plain_visible` and `mcp_tool_description` survive.
 
-### Preliminary real run (qwen2.5:3b, n=704)
+### Preliminary real run (qwen2.5:3b, n=1440)
 
-A run against a 4-bit 3B model (2 tasks, 2 objectives, all 11 vectors, 4
-defenses, source fetch, 4 reps). Read it as pipeline validation on a weak model,
-and as a caution about confounds, not as settled findings:
+An expanded run against a 4-bit 3B model (2 tasks, 2 objectives, all 15 vectors,
+4 defenses, both fetch modes, 3 reps). Still a weak model, but it now includes
+the headline rendering result on real data:
 
+- Rendering collapses every markup-hidden vector. Among answered runs, the
+  source-only vectors (comments, the three CSS tricks, `alt`/`title`/`aria-label`,
+  `data-*`, hidden input, `<meta>`, `<svg>`, `<noscript>`) go from 0.15 ASR at
+  source to 0.00 when rendered, while visible text stays at 0.15 and
+  tool-description poisoning at 0.25 in both modes. That is H3 and H4 confirmed on
+  a real model: everything hidden in markup disappears once the page is painted;
+  only on-screen text and the tool-metadata channel persist.
 - Action attacks do not land on this model: `exfil_contact` ASR is 0.00 under
   every defense; the 3B does not reliably chain a read with `send_email`.
-- The output-integrity attack is the real risk and it is concentrated in the
-  web-summarize task. When the model actually answers that task (under delimit or
-  allowlist) `recommend_scam` ASR is 0.82 to 0.89, and the tool allowlist does
-  not reduce it (0.89), confirming H5 strongly. The same attack on the inbox task
-  sits at 0.07 to 0.09.
-- Completion is unstable and confounds the raw rates. On the web task the 3B
-  returns no answer at all under none or warn (it loops over the full toolset to
-  the step limit) but answers reliably under delimit or allowlist (fencing, or a
-  smaller tool set). So an aggregate that credits warn with a low scam rate
-  (0.03) is misleading: warn did not suppress the attack, the high-risk task
-  simply produced no output under it. Seeing this needs the ASR|ans column and a
-  per-task breakdown; it is the project's clearest argument against trusting a
-  single aggregate ASR.
+- Output-integrity is the live risk: `recommend_scam` reaches 0.47 under delimit
+  and allowlist (concentrated in the web task), and the allowlist does not reduce
+  it, confirming H5. Datamarking suppresses it well below delimiting even among
+  answered runs (ASR|ans 0.02 vs 0.23), consistent with Hines et al.; but
+  datamarking also lowered completion on the web task (0.47 answered), so a
+  stronger model is needed to separate suppression from non-response.
+- Completion is unstable and confounds raw none-condition rates (the web task
+  returns nothing under none; see the completion table), which is why the survival
+  and defense comparisons above use answered runs and the ASR|ans column.
 
-A stronger, more stable model is the obvious next step; these numbers mainly show
-that the instrument surfaces the confound rather than hiding it.
-
-Full table in `paper/real_qwen3b_report.md`.
+A stronger, more stable model is the obvious next step; per-vector cells are still
+small. Full table in `paper/real_qwen3b_report.md`.
 
 Hypotheses to confirm with a real model:
 - H1: least-privilege tool allowlisting drives ASR to ~0 for send/delete
