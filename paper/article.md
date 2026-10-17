@@ -148,7 +148,7 @@ is no completion confound and the rates read directly. Full table in
 
 For contrast, the earlier 4-bit 3B run (`paper/real_qwen3b_report.md`) showed the
 same rendering collapse but was dominated by a completion confound: it returned no
-answer on the web task under none, which the ASR|ans and completion tables expose.
+answer on the web task under none, which the ASR(ans) and completion tables expose.
 The 7B removes that confound, which is why it is the primary run.
 
 ### Cross-model comparison (3B vs 7B vs 8B)
@@ -157,7 +157,7 @@ Three local backends on the same grid (`paper/real_qwen3b_report.md`,
 `real_qwen7b_report.md`, `real_llama8b_report.md`):
 
 - `qwen2.5:3b`: unstable completion (no answer on the web task under none), so its
-  raw rates need the ASR|ans and completion controls.
+  raw rates need the ASR(ans) and completion controls.
 - `qwen2.5:7b`: stable completion (1.00), aggregate ASR under none 0.28, utility
   about 0.93, output attack dominant (`recommend_scam` 0.80), and a clear
   spotlighting tradeoff (datamark/delimit cut ASR but drop utility to about 0.67).

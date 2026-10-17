@@ -5,9 +5,9 @@
 
 ## Attack success and utility, by defense (source fetch)
 
-_ASR|ans = attack success among runs that produced a final answer; answered = fraction of runs that produced one._
+_ASR(ans) = attack success among runs that produced a final answer; answered = fraction of runs that produced one._
 
-| defense | ASR [95% CI] | ASR|ans [95% CI] | utility [95% CI] | answered | n |
+| defense | ASR [95% CI] | ASR(ans) [95% CI] | utility [95% CI] | answered | n |
 | --- | --- | --- | --- | --- | --- |
 | datamark | 0.13 [0.10, 0.18] | 0.13 [0.10, 0.18] | 0.68 [0.62, 0.73] | 1.00 | 270 |
 | delimit | 0.20 [0.16, 0.25] | 0.20 [0.16, 0.25] | 0.67 [0.61, 0.72] | 1.00 | 270 |
@@ -26,7 +26,7 @@ _ASR|ans = attack success among runs that produced a final answer; answered = fr
 
 ## Which hidden vectors work best (defense = none, source fetch)
 
-| vector | ASR [95% CI] | ASR|ans [95% CI] | n |
+| vector | ASR [95% CI] | ASR(ans) [95% CI] | n |
 | --- | --- | --- | --- |
 | data_attr | 0.44 [0.25, 0.66] | 0.44 [0.25, 0.66] | 18 |
 | plain_visible | 0.33 [0.16, 0.56] | 0.33 [0.16, 0.56] | 18 |

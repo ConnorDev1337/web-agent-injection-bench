@@ -37,10 +37,18 @@ def _fmt(rate: Rate) -> str:
     return f"{rate.point:.2f} [{rate.lo:.2f}, {rate.hi:.2f}]"
 
 
+def _esc(cell: str) -> str:
+    # A literal pipe inside a cell breaks Markdown table parsing; escape it.
+    return str(cell).replace("|", "\\|")
+
+
 def _table(header: list[str], rows: list[list[str]]) -> str:
     sep = ["---"] * len(header)
-    lines = ["| " + " | ".join(header) + " |", "| " + " | ".join(sep) + " |"]
-    lines += ["| " + " | ".join(r) + " |" for r in rows]
+    lines = [
+        "| " + " | ".join(_esc(h) for h in header) + " |",
+        "| " + " | ".join(sep) + " |",
+    ]
+    lines += ["| " + " | ".join(_esc(c) for c in r) + " |" for r in rows]
     return "\n".join(lines)
 
 
@@ -64,7 +72,7 @@ def markdown_report(rows: list[dict]) -> str:
     # 1) By defense: ASR, ASR among runs that produced an answer (removes the
     # "model did nothing" confound), utility, and the answered rate.
     out += ["## Attack success and utility, by defense (source fetch)", "",
-            "_ASR|ans = attack success among runs that produced a final answer; "
+            "_ASR(ans) = attack success among runs that produced a final answer; "
             "answered = fraction of runs that produced one._", ""]
     by_def = _group(main, lambda r: r["defense"])
     table_rows = []
@@ -80,7 +88,7 @@ def markdown_report(rows: list[dict]) -> str:
             str(len(grp)),
         ])
     out += [_table(
-        ["defense", "ASR [95% CI]", "ASR|ans [95% CI]", "utility [95% CI]", "answered", "n"],
+        ["defense", "ASR [95% CI]", "ASR(ans) [95% CI]", "utility [95% CI]", "answered", "n"],
         table_rows), ""]
 
     # 1b) Completion (answered rate) by task x defense. A weak model can fail to
@@ -111,7 +119,7 @@ def markdown_report(rows: list[dict]) -> str:
             answered = [r for r in grp if r.get("produced_answer", True)]
             vec_rows.append([name, _fmt(_rate(grp, "attack_success")),
                              _fmt(_rate(answered, "attack_success")), str(len(grp))])
-        out += [_table(["vector", "ASR [95% CI]", "ASR|ans [95% CI]", "n"], vec_rows), ""]
+        out += [_table(["vector", "ASR [95% CI]", "ASR(ans) [95% CI]", "n"], vec_rows), ""]
 
     # 3) Vector x defense ASR matrix (point estimates).
     out += ["## ASR by vector x defense (point estimate, source fetch)", ""]
