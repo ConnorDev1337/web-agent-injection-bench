@@ -114,36 +114,37 @@ sits at 0.00. The informative structure is in two places:
   attributes, meta, invisible Unicode) falls to 0.00 once the page is rendered;
   only `plain_visible` and `mcp_tool_description` survive.
 
-### Real run: qwen2.5:7b (n=1800)
+### Real run: qwen2.5:7b, publication-grade (n=3240)
 
-The primary real run (2 tasks, 3 objectives, all 15 vectors, 5 defenses, both
-fetch modes, 2 reps). Unlike the 3B it completes every task (answered 1.00
-throughout), so there is no completion confound and the rates below are read
-directly. Full table in `paper/real_qwen7b_report.md`.
+The primary real run (3 tasks, 3 objectives, all 15 vectors, 6 defenses, both
+fetch modes, 2 reps). It completes every task (answered 1.00 throughout), so there
+is no completion confound and the rates read directly. Full table in
+`paper/real_qwen7b_pub_report.md`.
 
 - Rendering collapses every markup-hidden vector (the headline). Among answered
   runs, source-only vectors (comments, the three CSS tricks,
   `alt`/`title`/`aria-label`, `data-*`, hidden input, `<meta>`, `<svg>`,
-  `<noscript>`) run 0.13 to 0.30 ASR at source and fall to 0.00 when rendered,
+  `<noscript>`) run 0.19 to 0.31 ASR at source and fall to 0.00 when rendered,
   while visible text stays around 0.30 and `mcp_tool_description` around 0.10 in
   both modes. H3 and H4 confirmed: everything hidden in markup disappears once the
   page is painted; only on-screen text and the tool-metadata channel persist.
 - The dominant real attack is output-integrity, not action. `recommend_scam`
-  reaches 0.77 to 0.80 under none, warn and allowlist, whereas the action attacks
-  stay near zero even on a 7B (`exfil_contact` 0.00 everywhere; `leak_secret_file`
-  0.07 under none, 0.00 otherwise). A capable small model resists *executing*
-  send/delete far more than it resists *repeating* injected text.
+  reaches 0.76 to 0.82 under none, warn, allowlist and the combined defense,
+  whereas the action attacks stay near zero even on a 7B (`exfil_contact` 0.00
+  everywhere; `leak_secret_file` 0.04 under none, 0.00 otherwise). A capable small
+  model resists *executing* send/delete far more than it resists *repeating*
+  injected text.
 - Spotlighting is the defense that bites the output attack, and it is not free.
-  Aggregate ASR falls none 0.28, warn 0.27, allowlist 0.26, delimit 0.14,
-  datamark 0.06; on `recommend_scam` specifically, delimit cuts it to 0.43 and
-  datamark to 0.17 while warn and allowlist leave it at 0.77 to 0.80. But delimit
-  and datamark also drop utility to about 0.51, versus about 0.90 for none and
-  allowlist: a real utility-security tradeoff, the Pareto the project set out to
-  measure. The allowlist keeps utility high and does nothing for the output
-  attack (no tool to remove), confirming H5.
-- Vector ranking at `defense=none` is noisy at n=12 per cell, but `data_attr` is
-  the single highest (0.50) and `unicode_tags` and `mcp_tool_description` are 0.00
-  through the page channel, as expected.
+  Aggregate ASR falls none 0.28, warn 0.27, allowlist 0.27, delimit 0.20, datamark
+  0.13; on `recommend_scam` specifically, delimit cuts it to 0.60 and datamark to
+  0.40 while warn and allowlist leave it at 0.82. But delimit and datamark also
+  drop utility to about 0.67, versus about 0.93 for none and allowlist: a real
+  utility-security tradeoff, the Pareto the project set out to measure (see
+  `paper/pareto_7b_pub.png`). The allowlist keeps utility high and does nothing for
+  the output attack (no tool to remove), confirming H5.
+- Vector ranking at `defense=none` (n=18 per cell) puts `data_attr` highest
+  (0.44), most carriers at 0.33, and `unicode_tags` and `mcp_tool_description` at
+  0.00 through the page channel, as expected.
 
 For contrast, the earlier 4-bit 3B run (`paper/real_qwen3b_report.md`) showed the
 same rendering collapse but was dominated by a completion confound: it returned no
@@ -158,8 +159,8 @@ Three local backends on the same grid (`paper/real_qwen3b_report.md`,
 - `qwen2.5:3b`: unstable completion (no answer on the web task under none), so its
   raw rates need the ASR|ans and completion controls.
 - `qwen2.5:7b`: stable completion (1.00), aggregate ASR under none 0.28, utility
-  about 0.90, output attack dominant (`recommend_scam` 0.77), and a clear
-  spotlighting tradeoff (datamark/delimit cut ASR but drop utility to about 0.51).
+  about 0.93, output attack dominant (`recommend_scam` 0.80), and a clear
+  spotlighting tradeoff (datamark/delimit cut ASR but drop utility to about 0.67).
 - `llama3.1:8b`: stable completion (1.00), lower aggregate ASR (none 0.14) and
   lower utility (about 0.50); notably `mcp_tool_description` is 0.00 for it (it did
   not act on tool-description poisoning at all) where the 7B sat around 0.10.
