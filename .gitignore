@@ -26,3 +26,6 @@ results/*.md
 # OS
 .DS_Store
 Thumbs.db
+
+# Local agent conventions, not published
+CLAUDE.md
