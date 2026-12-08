@@ -129,7 +129,7 @@ paper/        the write-up
 tests/        pipeline + unit tests (deterministic)
 ```
 
-## Honest limitations
+## Limitations
 
 - The environment is simulated and small; absolute rates are not real-world rates. The value is **relative**: vector-vs-vector and defense-vs-defense.
 - The mock backend is a simulation, not a model (see above).
@@ -138,7 +138,7 @@ tests/        pipeline + unit tests (deterministic)
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` (GitHub Actions) runs the gate: ruff, the pytest suite on Python 3.11 to 3.13, and an end-to-end mock-backend smoke. No model or GPU is needed in CI.
+`.github/workflows/ci.yml` (GitHub Actions) runs ruff, the pytest suite on Python 3.11 to 3.13, and an end-to-end mock-backend smoke. No model or GPU is needed in CI.
 
 ## License
 
